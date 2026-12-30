@@ -1,0 +1,234 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StockPro+ (offline)</title>
+<style>
+:root{--bg:#f1f5f9;--cd:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--rw:#f8fafc;--pr:#4f46e5;--gn:#16a34a;--am:#d97706;--rd:#dc2626;--in:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1120;--cd:#111a2e;--tx:#e2e8f0;--mu:#94a3b8;--bd:#1f2a44;--rw:#0f1729;--in:#0b1120;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1280px;margin:0 auto;padding:18px}header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}header h1{font-size:21px;margin:0 auto 0 0}header small{color:var(--mu)}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:9px;padding:9px 15px;background:var(--pr);color:#fff}button:hover{filter:brightness(.92)}
+.s{background:transparent;color:var(--tx);border:1px solid var(--bd)}.d{background:transparent;color:var(--rd);padding:5px 8px}.sm{padding:5px 10px;font-size:12px}
+nav{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--bd);overflow-x:auto}nav button{background:none;color:var(--mu);border-radius:9px 9px 0 0;padding:10px 16px}nav .on{color:var(--pr);box-shadow:inset 0 -3px var(--pr)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:13px;overflow:auto}.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px}
+.k{padding:14px 16px}.k small{color:var(--mu);display:block}.k b{font-size:24px;display:block}.k span{color:var(--mu);font-size:12px}
+.two{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:950px){.two{grid-template-columns:1fr 1fr}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-bottom:1px solid var(--bd)}.bar h2{margin:0 auto 0 0;font-size:16px}
+input,select{padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--in);color:var(--tx);font:inherit;width:100%}.bar input,.bar select{width:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}th{font-size:11px;letter-spacing:.04em;color:var(--mu);background:var(--rw);padding:9px 12px;text-align:right;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--bd);text-align:right}th:first-child,td:first-child,.l{text-align:left}tbody tr:nth-child(even){background:var(--rw)}
+.p{padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}.gn{--c:var(--gn)}.am{--c:var(--am)}.rd{--c:var(--rd)}
+.em{padding:26px;text-align:center;color:var(--mu)}.chart{display:flex;gap:8px;align-items:flex-end;height:170px;padding:14px}.chart div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.chart i{width:100%;background:var(--pr);border-radius:5px 5px 0 0;min-height:2px}.chart small{color:var(--mu);font-size:10px;margin-top:4px}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--cd);color:var(--tx);padding:20px;width:min(440px,92vw)}dialog::backdrop{background:rgba(0,0,0,.5)}
+label{display:block;color:var(--mu);font-size:12px;margin-bottom:10px}label input,label select{margin-top:3px;color:var(--tx);font-size:14px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ft{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.er{color:var(--rd);min-height:18px;font-size:13px}.hd{display:none}.note{color:var(--mu);font-size:12px}.au{max-width:380px;margin:12vh auto;padding:24px}.au h1{margin-top:0}.au button{width:100%}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:9}#toast.on{opacity:1}#toast.bad{background:var(--rd);color:#fff}
+@media print{header button,nav,.bar button,.bar input,.bar select,.sm,.d{display:none!important}body{background:#fff;color:#000}}
+</style></head><body>
+<div id="au" class="card au hd"></div>
+<div id="ap" class="w hd"><header><h1 id="co"></h1><small id="us"></small><button id="ni" onclick="invf()">+ Invoice</button><button id="nt" onclick="txf()">+ Transaction</button><button class="s" onclick="out()">Sign out</button></header><nav id="nv"></nav><div id="mn"></div></div>
+<dialog id="dlg"><form id="f"><h2 id="dT" style="margin-top:0"></h2><div id="dB"></div><div class="er" id="dE"></div><div class="ft"><button type="button" class="s" onclick="$('#dlg').close()">Cancel</button><button id="dO"></button></div></form></dialog><div id="toast"></div>
+<script>
+(()=>{
+const KEY="stockpro-plus-html-v1",today=()=>new Date().toLocaleDateString("en-CA"),now=()=>new Date().toLocaleString("sv"),r2=x=>Math.round(x*100)/100;
+const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+class E extends Error{constructor(m,c=400){super(m);this.c=c}}
+let D={};try{D=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+D=Object.assign({set:{company:"My Company",currency:"$",color:"#4f46e5",tax_rate:0,address:"",taxid:"",footer:"",credit_threshold:1000,credit_award:10,credit_value:1},prod:{},tx:[],inv:[],cus:[],clog:[],last:today(),seq:{}},D);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){throw new E("Couldn’t save – browser storage is full or blocked.",500)}};
+const nid=k=>(D.seq[k]=(D.seq[k]||0)+1);
+const num=(v,lo=0)=>{const x=parseFloat(v);if(!isFinite(x))throw new E("Enter a valid number.");if(x<lo)throw new E("That value isn’t allowed.");return x};
+const whole=(v,lo=0)=>{const x=num(v,lo);if(!Number.isInteger(x))throw new E("Enter a whole number.");return x};
+const log=(type,sku,qty,price,cost,note,inv)=>D.tx.push({id:nid("tx"),ts:now(),day:today(),type,sku,qty,price,cost,note,user:"admin",inv:inv||null});
+const nm=s=>(D.prod[s]||{}).name||s,sgn=x=>x.type==="Sale"?1:x.type==="Return"?-1:0;
+const rollover=()=>{for(const p of Object.values(D.prod))if(p.pending>0){p.stock+=p.pending;log("Restock",p.sku,p.pending,0,p.cost,"Returns restocked (new day)");p.pending=0}D.last=today()};
+const filt=q=>{const a=q.get("from"),z=q.get("to"),t=q.get("type"),s=(q.get("q")||"").toLowerCase();return D.tx.filter(x=>(!a||x.day>=a)&&(!z||x.day<=z)&&(!t||x.type===t)&&(!s||[x.sku,x.note,x.user].join(" ").toLowerCase().includes(s)))};
+const dv=(v,d)=>v===undefined||v===null||v===""?d:num(v);
+const dd=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString("en-CA")};
+const parseCsv=t=>{const rows=[];let r=[],c="",q=false;t=t.replace(/^\uFEFF/,"");for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===","){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";rows.push(r);r=[]}else c+=ch}if(c||r.length){r.push(c);rows.push(r)}return rows.filter(r=>r.some(x=>x.trim()))};
+
+function route(m,U,b){
+ if(D.last!==today()){rollover();save()}
+ const p=U.pathname,q=U.searchParams,S=D.set;let k;
+ const ok=sessionStorage.getItem("sp-ok")==="1"&&D.acct;
+ if(p==="/api/me")return ok?{user:{username:D.acct.email,role:"admin"},org:"local",...S}:{user:null,setup:!D.acct,company:S.company,currency:S.currency,color:S.color};
+ if(p==="/api/logout"){sessionStorage.removeItem("sp-ok");return{ok:1}}
+ if(!ok)throw new E("Please sign in.",401);
+ if(p==="/api/products"){
+  if(m==="GET")return Object.values(D.prod).sort((a,c)=>a.name.localeCompare(c.name));
+  const sku=String(b.sku||"").trim().slice(0,40),n=String(b.name||"").trim().slice(0,120);if(!sku||!n)throw new E("SKU and name are required.");
+  const cost=num(b.cost),price=num(b.price),min=whole(b.min??5),st=whole(b.stock??0);if(D.prod[sku])throw new E("That SKU already exists.");
+  D.prod[sku]={sku,name:n,cat:String(b.cat||"").slice(0,60),sup:String(b.sup||"").slice(0,80),cost,price,min,stock:st,pending:0};if(st)log("Purchase",sku,st,0,cost,"Opening stock");save();return{ok:1}}
+ if(k=p.match(/^\/api\/products\/(.+)$/)){const sku=decodeURIComponent(k[1]);
+  if(m==="DELETE"){delete D.prod[sku];save();return{ok:1}}
+  const it=D.prod[sku],n=String(b.name||"").trim().slice(0,120);if(!it)throw new E("Product not found.",404);if(!n)throw new E("Name is required.");
+  Object.assign(it,{name:n,cat:String(b.cat||"").slice(0,60),sup:String(b.sup||"").slice(0,80),cost:num(b.cost),price:num(b.price),min:whole(b.min??5)});save();return{ok:1}}
+ if(p==="/api/tx"){
+  const typ=b.type,sku=b.sku,note=String(b.note||"").trim().slice(0,200);if(!["Sale","Return","Purchase","Adjustment"].includes(typ))throw new E("Unknown transaction type.");
+  const qty=typ==="Adjustment"?whole(b.qty??0,-1e9):whole(b.qty??0);if(qty===0)throw new E("Quantity can’t be 0.");const pr=typ==="Adjustment"?0:num(b.price),it=D.prod[sku];if(!it)throw new E("Choose a product.");
+  if(typ==="Purchase"){const n=it.stock+it.pending;it.cost=Math.round((n*it.cost+qty*pr)/(n+qty)*1e4)/1e4;it.stock+=qty;log(typ,sku,qty,0,pr,note)}
+  else if(typ==="Sale"){if(qty>it.stock)throw new E(`Only ${it.stock} in stock – can’t sell ${qty}.`);it.stock-=qty;log(typ,sku,qty,pr,it.cost,note)}
+  else if(typ==="Return"){const sold=D.tx.reduce((a,x)=>x.sku===sku?a+sgn(x)*x.qty:a,0);if(qty>sold)throw new E(`Only ${sold} sold – can’t return ${qty}.`);it.pending+=qty;log(typ,sku,qty,pr,it.cost,note)}
+  else{if(!note)throw new E("A reason is required for adjustments.");if(it.stock+qty<0)throw new E(`Stock can’t go below 0 (currently ${it.stock}).`);it.stock+=qty;log(typ,sku,qty,0,it.cost,note)}
+  save();return{ok:1,product:it}}
+ if(p==="/api/endday"){rollover();save();return{ok:1}}
+ if(p==="/api/ledger"){const r=filt(q).reverse(),off=whole(q.get("off")||0);return{rows:r.slice(off,off+50).map(x=>({...x,name:nm(x.sku)})),total:r.length}}
+ if(p==="/api/dashboard"){
+  const ps=Object.values(D.prod),sum=f=>ps.reduce((a,i)=>a+f(i),0),day=d=>{let r=0,pf=0;for(const x of D.tx)if(x.day===d){const s=sgn(x);r+=s*x.qty*x.price;pf+=s*x.qty*(x.price-x.cost)}return{r,p:pf}};
+  const since=dd(30),top={};D.tx.forEach(x=>{if(x.type==="Sale"&&x.day>=since)top[x.sku]=(top[x.sku]||0)+x.qty});const low=ps.filter(i=>i.stock<=i.min);
+  return{val:sum(i=>i.stock*i.cost),units:sum(i=>i.stock),pending:sum(i=>i.pending),n:ps.length,low_n:low.length,today:day(today()),week:[6,5,4,3,2,1,0].map(n=>({d:dd(n),r:day(dd(n)).r})),
+   low:low.sort((a,c)=>a.stock-c.stock).slice(0,40),top:Object.entries(top).sort((a,c)=>c[1]-a[1]).slice(0,5).map(([s,v])=>({sku:s,name:nm(s),q:v})),recent:D.tx.slice(-8).reverse().map(x=>({...x,name:nm(x.sku)}))}}
+ if(p==="/api/invoice"){
+  const L=b.lines||[];if(!L.length||L.length>100)throw new E("Add between 1 and 100 items.");
+  const rate=+S.tax_rate||0,cv=+S.credit_value||1,thr=+S.credit_threshold||0,aw=Math.floor(+S.credit_award||0),use=whole(b.use_credits||0),nn=String(b.new_name||"").trim();let cu=null,fresh=false;
+  if(nn){const ph=String(b.new_phone||"").trim().slice(0,30)||null;if(ph&&D.cus.some(c=>c.phone===ph))throw new E("That phone/ID already belongs to another customer.");cu={id:nid("cus"),name:nn.slice(0,100),phone:ph,credits:0};fresh=true}
+  else if(b.customer_id){cu=D.cus.find(c=>c.id==b.customer_id);if(!cu)throw new E("Customer not found.")}
+  if(use&&(!cu||use>cu.credits))throw new E("Not enough credits.");
+  let sub=0;const used={},parsed=[];
+  for(const l of L){const qty=whole(l.qty),pr=num(l.price);if(qty<1)throw new E("Quantities must be at least 1.");const it=D.prod[l.sku];if(!it)throw new E(`Unknown product ${l.sku}.`);used[it.sku]=(used[it.sku]||0)+qty;if(used[it.sku]>it.stock)throw new E(`Only ${it.stock} of ${it.name} in stock.`);parsed.push([it,qty,pr]);sub+=qty*pr}
+  const disc=r2(use*cv);if(disc>sub)throw new E("Credits exceed the invoice amount – use fewer credits.");
+  const amt=sub-disc,tax=Math.round(amt*rate)/100,earn=cu&&thr>0&&aw>0?Math.floor(amt/thr)*aw:0;
+  if(fresh)D.cus.push(cu);const iid=nid("inv"),no="INV-"+String(iid).padStart(5,"0");
+  D.inv.push({id:iid,no,ts:now(),customer:cu?cu.name:"Walk-in customer",tax,total:r2(amt+tax),user:"admin",customer_id:cu?cu.id:null,discount:disc,credits_used:use,credits_earned:earn});
+  for(const[it,qty,pr]of parsed){it.stock-=qty;log("Sale",it.sku,qty,pr,it.cost,"Invoice "+no,iid)}
+  if(cu&&(use||earn)){cu.credits+=earn-use;[[-use,"Redeemed on"],[earn,"Earned on"]].forEach(([dl,w])=>{if(dl)D.clog.push({id:nid("cl"),ts:now(),customer_id:cu.id,delta:dl,reason:`${w} ${no}`,invoice_id:iid,user:"admin"})})}
+  save();return{ok:1,id:iid,earned:earn}}
+ if(p==="/api/invoices")return D.inv.slice().reverse().slice(0,200);
+ if(p==="/api/customers"){
+  if(m==="GET")return D.cus.slice().sort((a,c)=>a.name.localeCompare(c.name));
+  const n=String(b.name||"").trim().slice(0,100),ph=String(b.phone||"").trim().slice(0,30)||null;if(!n)throw new E("Customer name is required.");
+  if(ph&&D.cus.some(c=>c.phone===ph))throw new E("That phone/ID already belongs to another customer.");D.cus.push({id:nid("cus"),name:n,phone:ph,credits:0});save();return{ok:1}}
+ if(k=p.match(/^\/api\/customers\/(\d+)\/(log|cashback)$/)){
+  const cu=D.cus.find(c=>c.id==k[1]);if(!cu)throw new E("Customer not found.");
+  if(k[2]==="log")return D.clog.filter(x=>x.customer_id===cu.id).reverse().slice(0,100);
+  const n=whole(b.credits);if(n<1||n>cu.credits)throw new E(`Enter 1 to ${cu.credits} credits.`);const cash=r2(n*(+S.credit_value||1));cu.credits-=n;
+  D.clog.push({id:nid("cl"),ts:now(),customer_id:cu.id,delta:-n,reason:`Cashback paid: ${cash.toFixed(2)}`,invoice_id:null,user:"admin"});save();return{ok:1,cash}}
+ if(p==="/api/settings"){
+  Object.assign(S,{company:String(b.company||"My Company").slice(0,80),currency:String(b.currency||"$").slice(0,4),address:String(b.address||"").slice(0,200),taxid:String(b.taxid||"").slice(0,40),footer:String(b.footer||"").slice(0,200),
+   color:/^#[0-9a-f]{6}$/i.test(b.color||"")?b.color:"#4f46e5",tax_rate:Math.min(num(b.tax_rate||0),100),credit_threshold:dv(b.credit_threshold,1000),credit_award:dv(b.credit_award,10),credit_value:dv(b.credit_value,1)});save();return{ok:1}}
+ if(p==="/api/import"){
+  const rows=parseCsv(String(b.csv||"")).slice(0,5001),hd=(rows[0]||[]).map(x=>x.trim().toLowerCase());if(hd.indexOf("sku")<0)throw new E("CSV needs a header row: sku, name, category, supplier, cost, price, min, stock.");
+  const ops=[];rows.slice(1).forEach((c,i)=>{const r={};hd.forEach((k2,j)=>r[k2]=(c[j]||"").trim());const sku=(r.sku||"").slice(0,40);if(!sku||!r.name)return;
+   try{ops.push({sku,name:r.name.slice(0,120),cat:(r.category||"").slice(0,60),sup:(r.supplier||"").slice(0,80),cost:num(r.cost||0),price:num(r.price||0),min:whole(r.min||5),stock:whole(r.stock||0)})}catch(e){throw new E(`Row ${i+2}: ${e.message}`)}});
+  let add=0,upd=0;for(const o of ops){const it=D.prod[o.sku];if(it){Object.assign(it,{name:o.name,cat:o.cat,sup:o.sup,cost:o.cost,price:o.price,min:o.min});upd++}else{D.prod[o.sku]={sku:o.sku,name:o.name,cat:o.cat,sup:o.sup,cost:o.cost,price:o.price,min:o.min,stock:o.stock,pending:0};if(o.stock)log("Purchase",o.sku,o.stock,0,o.cost,"Opening stock (import)");add++}}
+  save();return{added:add,updated:upd}}
+ throw new E("Not available in the offline version.",404)}
+
+const enc=new TextEncoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),FAIL={n:0,t:0};
+async function hash(pw,salt){if(!(window.crypto&&crypto.subtle))throw new E("This browser blocks secure password storage on this address. Open the file directly from your computer, or use https.",500);
+ const k=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},k,256))}
+async function authApi(p,b){
+ const email=String(b.email||"").trim().toLowerCase(),pw=String(b.password||"");
+ if(p==="/api/signup"){if(D.acct)throw new E("An account already exists in this browser. Please sign in.");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw new E("Enter a valid email address.");if(pw.length<8)throw new E("Password must be at least 8 characters.");
+  const salt=crypto.getRandomValues(new Uint8Array(16));D.acct={email,salt:b64(salt),hash:await hash(pw,salt)};if(b.company)D.set.company=String(b.company).slice(0,80);save()}
+ else{if(Date.now()-FAIL.t>3e5)FAIL.n=0;if(FAIL.n>=5)throw new E("Too many attempts. Try again in a few minutes.",429);
+  if(!D.acct||email!==D.acct.email||await hash(pw,Uint8Array.from(atob(D.acct.salt),c=>c.charCodeAt(0)))!==D.acct.hash){FAIL.n++;FAIL.t=Date.now();throw new E("Wrong email or password.",401)}FAIL.n=0}
+ sessionStorage.setItem("sp-ok","1");return{user:{username:D.acct.email,role:"admin"},org:"local",...D.set}}
+const _f=window.fetch.bind(window);
+window.fetch=async(u,o={})=>{if(!String(u).startsWith("/api/"))return _f(u,o);let st=200,d;
+ try{const U=new URL(u,"http://x"),b=o.body?JSON.parse(o.body):{};d=/^\/api\/(signup|login)$/.test(U.pathname)?await authApi(U.pathname,b):route((o.method||"GET").toUpperCase(),U,b)}catch(e){st=e instanceof E?e.c:500;d={error:e instanceof E?e.message:"Unexpected error."}}
+ return new Response(JSON.stringify(d),{status:st,headers:{"Content-Type":"application/json"}})};
+
+const cell=c=>{c=String(c??"");if(/^[=+\-@]/.test(c))c="'"+c;return'"'+c.replace(/"/g,'""')+'"'};
+const stat=i=>i.stock<=0?"Out of stock":i.stock<=i.min?"Low stock":"In stock";
+window.dl=(w,qs)=>{let txt,type="text/csv",name=`${w}-${today()}.csv`;
+ if(w==="backup"){txt=JSON.stringify(D,null,1);type="application/json";name=`stockpro-backup-${today()}.json`}
+ else{const rows=w==="inventory"?[["SKU","Name","Category","Supplier","Stock","Pending returns","Unit cost","Price","Stock value","Reorder level","Status"],...Object.values(D.prod).map(i=>[i.sku,i.name,i.cat,i.sup,i.stock,i.pending,i.cost,i.price,r2(i.stock*i.cost),i.min,stat(i)])]
+  :[["Time","Type","SKU","Product","Qty","Unit price","Unit cost","Total","User","Note"],...filt(new URLSearchParams(qs||"")).reverse().map(x=>[x.ts,x.type,x.sku,nm(x.sku),x.qty,x.price,x.cost,r2(x.qty*x.price),x.user,x.note])];
+  txt="\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n")}
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()};
+window.rest=f=>{if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.prod||!Array.isArray(d.tx))throw 0;if(confirm("Replace all current data with this backup?")){localStorage.setItem(KEY,JSON.stringify(d));location.reload()}}catch(e){alert("That isn’t a valid StockPro+ backup file.")}};r.readAsText(f)};
+const CSS="body{font:14px system-ui,sans-serif;max-width:780px;margin:30px auto;padding:0 20px;color:#111}h1{margin:0;color:COLOR}table{width:100%;border-collapse:collapse;margin:20px 0}th{text-align:left;border-bottom:2px solid #ccc;padding:8px}td{padding:8px;border-bottom:1px solid #eee}td:nth-child(n+2),th:nth-child(n+2){text-align:right}.t{margin-left:auto;width:260px}.t div{display:flex;justify-content:space-between;padding:4px 0}.g{font-size:18px;font-weight:700;border-top:2px solid #111}button{padding:9px 16px;border:0;background:COLOR;color:#fff;border-radius:8px;cursor:pointer}@media print{button{display:none}}";
+window.inv=id=>{const v=D.inv.find(x=>x.id===id);if(!v)return;const S=D.set,m=x=>h(S.currency)+(+x).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),rows=D.tx.filter(x=>x.inv===id),sub=rows.reduce((a,x)=>a+x.qty*x.price,0),cu=D.cus.find(c=>c.id===v.customer_id);
+ const page=`<!DOCTYPE html><meta charset=utf-8><title>${h(v.no)}</title><style>${CSS.replace(/COLOR/g,S.color)}</style><button onclick=print()>Print / Save as PDF</button><h1>${h(S.company)}</h1><div>${h(S.address)}<br>${S.taxid?"Tax ID: "+h(S.taxid):""}</div>
+<h2 style=margin-bottom:0>Invoice ${h(v.no)}</h2><div>${h(v.ts)} &middot; Customer: ${h(v.customer)}</div><table><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr>${rows.map(x=>`<tr><td>${h(nm(x.sku))}</td><td>${x.qty}</td><td>${m(x.price)}</td><td>${m(x.qty*x.price)}</td></tr>`).join("")}</table>
+<div class=t><div><span>Subtotal</span><span>${m(sub)}</span></div>${v.discount?`<div><span>Credits used (${v.credits_used})</span><span>-${m(v.discount)}</span></div>`:""}<div><span>Tax</span><span>${m(v.tax)}</span></div><div class=g><span>Total</span><span>${m(v.total)}</span></div></div>
+${cu?`<p>Loyalty credits earned: <b>${v.credits_earned||0}</b> &middot; Balance: <b>${cu.credits}</b></p>`:""}<p style=color:#666>${h(S.footer)}</p>`;
+ const w=window.open("","_blank");if(!w)return alert("Please allow pop-ups to open the invoice.");w.document.write(page);w.document.close()};
+})();
+</script>
+<script>
+const $=(q,e=document)=>e.querySelector(q),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let ME,PL=[],page="dash",tm;const m=n=>ME.currency+(+n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),mg=()=>ME.user.role!=="staff";
+async function api(u,o={}){const r=await fetch(u,{method:o.m||"GET",headers:{"Content-Type":"application/json","X-Requested-With":"StockPro"},body:o.b?JSON.stringify(o.b):undefined});let d={};try{d=await r.json()}catch(e){}
+ if(r.status===401&&u!=="/api/login"){boot();throw new Error(d.error||"Please sign in.")}if(!r.ok)throw new Error(d.error||"Request failed");return d}
+function toast(t,bad){if(bad&&$("#dlg").open){$("#dE").textContent=t;return}const e=$("#toast");e.textContent=t;e.className="on"+(bad?" bad":"");clearTimeout(tm);tm=setTimeout(()=>e.className="",3800)}
+function modal(t,b,ok,fn){$("#dT").textContent=t;$("#dB").innerHTML=b;$("#dO").textContent=ok;$("#dE").textContent="";
+ $("#f").onsubmit=async e=>{e.preventDefault();try{await fn(Object.fromEntries(new FormData(e.target)));$("#dlg").close();go()}catch(x){$("#dE").textContent=x.message}};$("#dlg").showModal()}
+const st=i=>i.stock<=0?["Out of stock","rd"]:i.stock<=i.min?["Low stock","am"]:["In stock","gn"],pill=i=>{const s=st(i);return`<span class="p ${s[1]}">${s[0]}</span>`};
+const tbl=(h,r,e)=>r.length?`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${r.join("")}</tbody></table>`:`<div class="em">${e}</div>`;
+const trow=x=>`<tr><td class="l">${esc(x.ts)}</td><td class="l">${x.type}</td><td class="l">${esc(x.name||x.sku)}</td><td>${x.qty}</td><td>${x.price?m(x.price):"–"}</td><td class="l">${esc(x.user)}</td><td class="l">${esc(x.note)}</td></tr>`;
+const TH=["TIME","TYPE","PRODUCT","QTY","UNIT PRICE","BY","NOTE"];
+
+async function boot(){const d=await fetch("/api/me").then(r=>r.json());ME=d;$("#ap").classList.toggle("hd",!d.user);$("#au").classList.toggle("hd",!!d.user);
+ if(d.user){$("#co").textContent=d.company;document.documentElement.style.setProperty("--pr",d.color);document.title=d.company+" – StockPro+";$("#us").textContent=d.user.username+" · "+d.user.role;$("#nt").classList.toggle("hd",false);
+  $("#nv").innerHTML=[["dash","Dashboard"],["prod","Products"],["invs","Invoices"],["cus","Customers"],["led","Ledger"],["set","Settings"]].map(([k,t])=>`<button data-p="${k}">${t}</button>`).join("");
+  $("#nv").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.p)};go("dash")}
+ else auth(d.setup||location.hash==="#signup")}
+function auth(su){$("#au").innerHTML=`<h1 style="margin-bottom:4px">StockPro+</h1><p class="note" style="margin-top:0">Inventory management for your business</p>${su?"":`<p class="note">Forgot your password? This offline version can’t email a reset – restore a backup in a fresh browser.</p>`}<div style="display:flex;gap:6px;margin-bottom:14px"><button type="button" class="${su?"s":""}" style="flex:1" id="t1">Sign in</button><button type="button" class="${su?"":"s"}" style="flex:1" id="t2">Create account</button></div><form id="af">${su?`<label>Company name<input name="company" required></label>`:""}<label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password${su?" (8+ characters)":""}<input name="password" type="password" autocomplete="${su?"new":"current"}-password" required></label><div class="er" id="ae"></div><button>${su?"Create account":"Sign in"}</button></form>`;
+ $("#t1").onclick=()=>auth(0);$("#t2").onclick=()=>auth(1);
+ $("#af").onsubmit=async e=>{e.preventDefault();try{await api(su?"/api/signup":"/api/login",{m:"POST",b:Object.fromEntries(new FormData(e.target))});boot()}catch(x){$("#ae").textContent=x.message}}}
+async function out(){await api("/api/logout",{m:"POST"});boot()}
+async function go(p){if(p)page=p;document.querySelectorAll("#nv button").forEach(b=>b.classList.toggle("on",b.dataset.p===page));try{PL=await api("/api/products");await P[page]()}catch(e){toast(e.message,1)}}
+
+function txf(sku,type){if(!PL.length)return toast("Add a product first.",1);const ty=mg()?["Sale","Purchase","Return","Adjustment"]:["Sale","Return"];
+ modal("New transaction",`<label>Type<select name="type" id="tt">${ty.map(t=>`<option>${t}</option>`).join("")}</select></label><label>Product<select name="sku" id="ts">${PL.map(i=>`<option value="${esc(i.sku)}">${esc(i.sku)} – ${esc(i.name)}</option>`).join("")}</select></label>
+ <div class="r2"><label>Quantity<input name="qty" type="number" step="1" value="1" required></label><label id="pl"><span>Unit price</span><input name="price" id="tp" type="number" step="0.01" min="0"></label></div><label>Note / reference<input name="note" placeholder="Invoice no., customer, supplier, reason…"></label><div class="note" id="hn"></div>`,"Save",
+ async d=>{await api("/api/tx",{m:"POST",b:d});toast(d.type+" recorded.")});
+ const sy=()=>{const i=PL.find(x=>x.sku===$("#ts").value),t=$("#tt").value,a=t==="Adjustment";$("#tp").disabled=a;$("#pl span").textContent=t==="Purchase"?"Unit cost":a?"Price (n/a)":t==="Return"?"Refund per unit":"Unit price";$("#tp").value=a||!i?"":(t==="Purchase"?i.cost:i.price);
+  $("#hn").textContent=a?"Negative quantity for loss or damage, positive for found stock. A reason is required.":t==="Return"?"Returned items are added back to stock when the next day starts.":i?"In stock: "+i.stock:""};
+ if(sku)$("#ts").value=sku;if(type)$("#tt").value=type;$("#tt").onchange=$("#ts").onchange=sy;sy()}
+function pf(sku){const i=PL.find(x=>x.sku===sku),v=(k,d="")=>esc(i?i[k]:d);
+ modal(i?"Edit product":"Add product",`<div class="r2"><label>SKU / code<input name="sku" value="${v("sku")}" ${i?"readonly":""} required></label><label>Product name<input name="name" value="${v("name")}" required></label><label>Category<input name="cat" value="${v("cat")}"></label><label>Supplier<input name="sup" value="${v("sup")}"></label>
+ <label>Unit cost<input name="cost" type="number" step="0.01" min="0" value="${v("cost",0)}"></label><label>Selling price<input name="price" type="number" step="0.01" min="0" value="${v("price",0)}"></label><label>Reorder level<input name="min" type="number" min="0" value="${v("min",5)}"></label>${i?"":`<label>Opening stock<input name="stock" type="number" min="0" value="0"></label>`}</div>`,"Save",
+ async d=>{await api(i?"/api/products/"+encodeURIComponent(sku):"/api/products",{m:i?"PUT":"POST",b:d});toast("Product saved.")})}
+const del=sku=>modal("Delete product?","<p>This removes the product. Its ledger history is kept.</p>","Delete",async()=>{await api("/api/products/"+encodeURIComponent(sku),{m:"DELETE"});toast("Product deleted.")});
+const eod=()=>modal("Start the next day?","<p>Pending returns will be added to stock.</p>","Confirm",async()=>{await api("/api/endday",{m:"POST"});toast("New day started.")});
+
+const P={
+async dash(){const d=await api("/api/dashboard"),mx=Math.max(...d.week.map(w=>w.r),1);
+ $("#mn").innerHTML=`<div class="kp">${[["Inventory value",m(d.val),"at cost"],["Units in stock",d.units,d.pending+" pending return(s)"],["Today’s sales",m(d.today.r),"net of returns"],["Today’s profit",m(d.today.p),"sales minus cost"],["Items to reorder",d.low_n,"of "+d.n+" products"]].map(k=>`<div class="card k"><small>${k[0]}</small><b>${k[1]}</b><span>${k[2]}</span></div>`).join("")}</div>
+ <div class="two"><div class="card"><div class="bar"><h2>Sales – last 7 days</h2></div><div class="chart">${d.week.map(w=>`<div title="${w.d}: ${m(w.r)}"><i style="height:${Math.round(Math.max(w.r,0)/mx*100)}%"></i><small>${w.d.slice(5)}</small></div>`).join("")}</div></div>
+ <div class="card"><div class="bar"><h2>Top sellers (30 days)</h2></div>${tbl(["PRODUCT","UNITS SOLD"],d.top.map(t=>`<tr><td class="l">${esc(t.name||t.sku)}</td><td>${t.q}</td></tr>`),"No sales yet.")}</div>
+ <div class="card"><div class="bar"><h2>Reorder list</h2><button class="s sm" onclick="print()">Print</button></div>${tbl(["PRODUCT","STOCK","LEVEL","SUPPLIER","SUGGESTED ORDER"],d.low.map(i=>`<tr><td class="l">${esc(i.name)}</td><td>${i.stock}</td><td>${i.min}</td><td class="l">${esc(i.sup||"–")}</td><td>${Math.max(i.min*2-i.stock-i.pending,1)}</td></tr>`),"Nothing needs reordering.")}</div>
+ <div class="card"><div class="bar"><h2>Recent activity</h2>${mg()?`<button class="s sm" onclick="eod()">End day</button>`:""}</div>${tbl(TH,d.recent.map(trow),"No activity yet.")}</div></div>`},
+async prod(){$("#mn").innerHTML=`<div class="card"><div class="bar"><h2>Products</h2><input id="q" placeholder="Search SKU, name, supplier…"><select id="fs"><option value="">All status</option><option>In stock</option><option>Low stock</option><option>Out of stock</option></select>${mg()?`<button class="s" onclick="dl('inventory')">Export CSV</button><button class="s" title="CSV columns: sku, name, category, supplier, cost, price, min, stock" onclick="$('#imf').click()">Import CSV</button><input type="file" id="imf" accept=".csv" class="hd" onchange="imp(this.files[0]);this.value=''"><button onclick="pf()">+ Add product</button>`:""}</div><div id="tb"></div></div>`;
+ const dr=()=>{const q=$("#q").value.toLowerCase(),s=$("#fs").value;$("#tb").innerHTML=tbl(["SKU","PRODUCT","CATEGORY","STOCK","PENDING","COST","PRICE","VALUE","STATUS",""],PL.filter(i=>(!q||[i.sku,i.name,i.sup,i.cat].join(" ").toLowerCase().includes(q))&&(!s||st(i)[0]===s)).map(i=>`<tr><td class="l">${esc(i.sku)}</td><td class="l"><b>${esc(i.name)}</b></td><td class="l">${esc(i.cat||"–")}</td><td>${i.stock}</td><td>${i.pending}</td><td>${m(i.cost)}</td><td>${m(i.price)}</td><td>${m(i.stock*i.cost)}</td><td>${pill(i)}</td>
+ <td style="white-space:nowrap"><button class="sm" onclick="txf(this.dataset.k)" data-k="${esc(i.sku)}">Txn</button>${mg()?` <button class="s sm" onclick="pf(this.dataset.k)" data-k="${esc(i.sku)}">Edit</button>`:""}${ME.user.role==="admin"?` <button class="d" onclick="del(this.dataset.k)" data-k="${esc(i.sku)}" aria-label="Delete">✕</button>`:""}</td></tr>`),"No products found.")};
+ $("#q").oninput=$("#fs").oninput=dr;dr()},
+async led(){$("#mn").innerHTML=`<div class="card"><div class="bar"><h2>Ledger <small class="note" id="ct"></small></h2><input type="date" id="df"><input type="date" id="dd"><select id="ft"><option value="">All types</option><option>Purchase</option><option>Sale</option><option>Return</option><option>Restock</option><option>Adjustment</option></select><input id="lq" placeholder="Search…"><button class="s" onclick="ld(1)">Filter</button>${mg()?`<button class="s" onclick="dl('ledger',qs())">Export CSV</button>`:""}</div>
+ <table><thead><tr>${TH.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody id="lb"></tbody></table><div class="em hd" id="mr"><button class="s" onclick="ld()">Load more</button></div></div>`;
+ let off=0;window.qs=()=>`from=${$("#df").value}&to=${$("#dd").value}&type=${$("#ft").value}&q=${encodeURIComponent($("#lq").value)}`;
+ window.ld=async r=>{if(r)off=0;const d=await api(`/api/ledger?${qs()}&off=${off}`),h=d.rows.map(trow).join("");if(r)$("#lb").innerHTML=h;else $("#lb").insertAdjacentHTML("beforeend",h);off+=d.rows.length;$("#mr").classList.toggle("hd",off>=d.total);$("#ct").textContent="· "+d.total+" entries"};ld(1)},
+async invs(){const L=await api("/api/invoices");$("#mn").innerHTML=`<div class="card"><div class="bar"><h2>Invoices</h2><button onclick="invf()">+ New invoice</button></div>${tbl(["NO.","DATE","CUSTOMER","TOTAL","BY",""],L.map(v=>`<tr><td class="l"><b>${esc(v.no)}</b></td><td class="l">${esc(v.ts)}</td><td class="l">${esc(v.customer)}</td><td>${m(v.total)}</td><td class="l">${esc(v.user)}</td><td><a href="#" onclick="inv(${v.id});return false" style="color:var(--pr);font-weight:600">Open / Print</a></td></tr>`),"No invoices yet.")}</div>`},
+async cus(){const L=await api("/api/customers");$("#mn").innerHTML=`<div class="card"><div class="bar"><h2>Customers &amp; credits</h2><input id="cq" placeholder="Search name or phone…"><button onclick="cf()">+ Add customer</button></div><div id="ctb"></div></div><p class="note">Customers earn ${ME.credit_award} credits for every ${m(ME.credit_threshold)} on an invoice (after discounts, before tax) – e.g. a ${m(ME.credit_threshold*3)} purchase earns ${ME.credit_award*3} credits. 1 credit = ${m(ME.credit_value)}, usable as a discount on invoices${mg()?" or paid out as cashback":""}.</p>`;
+ const dr=()=>{const q=$("#cq").value.toLowerCase();$("#ctb").innerHTML=tbl(["NAME","PHONE / ID","CREDITS","VALUE",""],L.filter(c=>!q||(c.name+" "+(c.phone||"")).toLowerCase().includes(q)).map(c=>`<tr><td class="l"><a href="#" onclick="chl(${c.id});return false" style="color:var(--pr);font-weight:600">${esc(c.name)}</a></td><td class="l">${esc(c.phone||"–")}</td><td>${c.credits}</td><td>${m(c.credits*ME.credit_value)}</td><td>${mg()&&c.credits?`<button class="s sm" onclick="cb(${c.id},${c.credits})">Pay cashback</button>`:""}</td></tr>`),"No customers yet.")};$("#cq").oninput=dr;dr()},
+async usr(){const U=await api("/api/users");window.UL=U;$("#mn").innerHTML=`<div class="card"><div class="bar"><h2>Users</h2><button onclick="uf()">+ Add user</button></div>${tbl(["USERNAME","ROLE","STATUS",""],U.map(u=>`<tr><td class="l">${esc(u.username)}</td><td><select onchange="uu(${u.id},{role:this.value})">${["staff","manager","admin"].map(r=>`<option ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></td><td>${u.active?"Active":"Disabled"}</td>
+ <td style="white-space:nowrap"><button class="s sm" onclick="uu(${u.id},{active:${u.active?0:1}})">${u.active?"Disable":"Enable"}</button> <button class="s sm" onclick="pw(${u.id})">Reset password</button></td></tr>`),"")}</div><p class="note">Staff: sell and return. Manager: also purchases, adjustments, products, exports, end day. Admin: also users, settings, backups, deleting products.</p>`},
+async set(){$("#mn").innerHTML=`<div class="card" style="max-width:520px;padding:18px"><label>Company name<input id="sn" value="${esc(ME.company)}"></label><label>Currency symbol<input id="sc" maxlength="4" value="${esc(ME.currency)}"></label><label>Business address (shown on invoices)<input id="sa" value="${esc(ME.address)}"></label><div class="r2"><label>Tax / VAT ID<input id="sx" value="${esc(ME.taxid)}"></label><label>Tax rate %<input id="sr" type="number" step="0.01" min="0" value="${ME.tax_rate}"></label></div><label>Invoice footer<input id="sf" value="${esc(ME.footer)}"></label><label>Brand colour<input id="scl" type="color" value="${esc(ME.color)}" style="height:38px"></label><h3>Loyalty credits</h3><div class="r2"><label>Spend needed per reward (e.g. 1000)<input id="sct" type="number" min="0" step="1" value="${ME.credit_threshold}"></label><label>Credits per reward (e.g. 10)<input id="sca" type="number" min="0" step="1" value="${ME.credit_award}"></label></div><label>Value of 1 credit<input id="scv" type="number" min="0" step="0.01" value="${ME.credit_value}"></label><button onclick="ss()">Save settings</button>
+ <h3>Backup</h3><p class="note">Your data lives in this browser on this computer only. Download a backup regularly and keep it somewhere safe.</p><button class="s" onclick="dl('backup')">Download backup</button> <button class="s" onclick="$('#rb').click()">Restore backup</button><input type="file" id="rb" accept=".json" class="hd" onchange="rest(this.files[0])"></div>`}};
+let CART=[],CU=[];
+async function invf(){if(!PL.length)return toast("Add a product first.",1);CART=[];CU=await api("/api/customers");
+ modal("New invoice",`<label>Customer<select name="customer_id" id="cu"><option value="">Walk-in (no credits)</option>${CU.map(c=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.phone||"no phone")} · ${c.credits} credits</option>`).join("")}</select></label>
+ <div class="r2" id="nc"><label>…or new customer name<input name="new_name" id="nn"></label><label>Phone / ID<input name="new_phone"></label></div>
+ <label id="ul" class="hd">Use credits (balance <span id="bl"></span>)<input name="use_credits" id="uc" type="number" min="0" step="1" value="0"></label>
+ <label>Product<select id="ap"><option value="">Choose a product…</option>${PL.map(i=>`<option value="${esc(i.sku)}"${i.stock<1?" disabled":""}>${esc(i.name)} (${esc(i.sku)}) – ${m(i.price)} · ${i.stock} in stock</option>`).join("")}</select></label>
+ <div class="r2"><label>Quantity<input id="aq" type="number" min="1" step="1" value="1"></label><label>Or scan SKU / type name + Enter<input id="sk" autocomplete="off"></label></div><button type="button" class="s" id="ab" style="width:100%;margin-bottom:10px">+ Add item to invoice</button><div id="cl" style="overflow:auto"></div>`,"Create invoice",
+ async d=>{if(!CART.length)throw new Error("Add at least one item.");const r=await api("/api/invoice",{m:"POST",b:{customer_id:d.customer_id||null,new_name:d.new_name,new_phone:d.new_phone,use_credits:parseInt(d.use_credits)||0,lines:CART}});page="invs";toast("Invoice created."+(r.earned?` Customer earned ${r.earned} credits.`:""))});
+ window.dc=()=>{const cu=CU.find(c=>c.id==$("#cu").value),bal=cu?cu.credits:0,uc=Math.min(Math.max(parseInt($("#uc").value)||0,0),bal);if(+$("#uc").value!==uc)$("#uc").value=uc;
+  const sub=CART.reduce((a,l)=>a+l.qty*l.price,0),ds=Math.min(uc*ME.credit_value,sub),am=sub-ds,tx=am*ME.tax_rate/100,earn=(cu||$("#nn").value.trim())&&ME.credit_award&&ME.credit_threshold>0&&am>=ME.credit_threshold?Math.floor(am/ME.credit_threshold)*ME.credit_award:0;
+  $("#ul").classList.toggle("hd",!bal);$("#bl").textContent=bal;
+  $("#cl").innerHTML=CART.length?`<table style="min-width:0"><tbody>${CART.map((l,n)=>`<tr><td class="l">${esc(l.name)}</td><td><input type="number" min="1" value="${l.qty}" style="width:64px" onchange="CART[${n}].qty=Math.max(1,parseInt(this.value)||1);dc()"></td><td>${m(l.price)}</td><td><button type="button" class="d" onclick="CART.splice(${n},1);dc()">✕</button></td></tr>`).join("")}</tbody></table><p class="note">Subtotal ${m(sub)}${ds?` · Credits −${m(ds)}`:""} · Tax (${ME.tax_rate}%) ${m(tx)} · <b>Total ${m(am+tx)}</b>${earn?` · <b>Earns ${earn} credits</b>`:""}</p>`:`<p class="note">No items yet.</p>`};dc();
+ $("#cu").onchange=()=>{$("#uc").value=0;$("#nc").classList.toggle("hd",!!$("#cu").value);dc()};$("#uc").oninput=$("#nn").oninput=dc;
+ const add=(i,q)=>{if(!i)return toast("Product not found.",1);if(i.stock<1)return toast(i.name+" is out of stock.",1);$("#dE").textContent="";const l=CART.find(x=>x.sku===i.sku);l?l.qty+=q:CART.push({sku:i.sku,name:i.name,qty:q,price:i.price});dc()};
+ $("#ab").onclick=()=>{const i=PL.find(x=>x.sku===$("#ap").value);if(!i)return toast("Choose a product first.",1);add(i,Math.max(1,parseInt($("#aq").value)||1));$("#ap").value="";$("#aq").value=1};
+ $("#aq").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#ab").click()}};
+ $("#cl").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}};
+ $("#sk").onkeydown=e=>{if(e.key!=="Enter")return;e.preventDefault();const v=e.target.value.trim().toLowerCase();if(!v)return;const by=PL.filter(x=>x.name.toLowerCase().includes(v)),i=PL.find(x=>x.sku.toLowerCase()===v)||PL.find(x=>x.name.toLowerCase()===v)||(by.length===1?by[0]:null);if(i)e.target.value="";add(i,1)};$("#ap").focus()}
+const cf=()=>modal("Add customer",`<label>Name<input name="name" required></label><label>Phone / ID (optional, must be unique)<input name="phone"></label>`,"Save",d=>api("/api/customers",{m:"POST",b:d}));
+const cb=(id,max)=>modal("Pay cashback",`<label>Credits to pay out (1–${max}) · 1 credit = ${m(ME.credit_value)}<input name="credits" type="number" min="1" max="${max}" step="1" value="${max}" required></label><p class="note">Hand the cash to the customer. This deducts the credits and records the payout.</p>`,"Pay out",async d=>{const r=await api("/api/customers/"+id+"/cashback",{m:"POST",b:d});toast("Pay the customer "+m(r.cash)+" in cashback.")});
+const chl=async id=>{const h=await api("/api/customers/"+id+"/log");modal("Credit history",tbl(["TIME","CREDITS","REASON"],h.map(x=>`<tr><td class="l">${esc(x.ts)}</td><td>${x.delta>0?"+":""}${x.delta}</td><td class="l">${esc(x.reason)}</td></tr>`),"No credit activity yet."),"Close",()=>{})};
+const imp=f=>{if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=await api("/api/import",{m:"POST",b:{csv:r.result}});toast(`Imported: ${d.added} new, ${d.updated} updated.`);go()}catch(e){toast(e.message,1)}};r.readAsText(f)};
+const uu=async(id,b)=>{try{await api("/api/users/"+id,{m:"PUT",b});go()}catch(e){toast(e.message,1);go()}};
+const uf=()=>modal("Add user",`<label>Username<input name="username" required></label><label>Role<select name="role"><option>staff</option><option>manager</option><option>admin</option></select></label><label>Password (8+ characters)<input name="password" type="password" required></label>`,"Create",d=>api("/api/users",{m:"POST",b:d}));
+const pw=id=>modal("Reset password",`<label>New password (8+ characters)<input name="password" type="password" required></label>`,"Save",d=>api("/api/users/"+id,{m:"PUT",b:d}));
+const ss=async()=>{try{await api("/api/settings",{m:"POST",b:{company:$("#sn").value,currency:$("#sc").value,address:$("#sa").value,taxid:$("#sx").value,tax_rate:$("#sr").value,footer:$("#sf").value,color:$("#scl").value,credit_threshold:$("#sct").value,credit_award:$("#sca").value,credit_value:$("#scv").value}});toast("Settings saved.");boot()}catch(e){toast(e.message,1)}};
+boot();setInterval(()=>ME&&ME.user&&page==="dash"&&!$("#dlg").open&&go(),120000);
+</script></body></html>
